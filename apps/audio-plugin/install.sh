@@ -6,7 +6,7 @@ unset BASH_ENV ENV CDPATH
 umask 022
 [[ $EUID == 0 ]] || { echo 'User: run sudo -v, then the documented locked installation command.' >&2; exit 2; }
 [[ "${OINK_MIC_INSTALL_VERIFIED:-}" == 1 ]] || { echo 'Run through privileged-bootstrap.sh.' >&2; exit 2; }
-destination=/Library/Audio/Plug-Ins/HAL/OinkMicrophone.driver
+destination=/Library/Audio/Plug-Ins/HAL/RaycomMicrophone.driver
 # One-time migration exception: remove the shipped legacy bundle, never route to its UIDs.
 legacy_destination=/Library/Audio/Plug-Ins/HAL/AcrossMicrophone.driver
 backup_root='/Library/Application Support/Raycom/AudioPluginBackups'
@@ -14,7 +14,7 @@ backup_root='/Library/Application Support/Raycom/AudioPluginBackups'
 progress() {
   case "$1" in verify|copy_plugin|remove_plugin|restart_audio|finish) ;; *) return 2 ;; esac
   [[ "${OINK_MIC_OPERATION_TOKEN:-}" =~ ^[a-f0-9]{32}$ ]] || return 0
-  local directory=/private/var/run/oink-microphone-progress
+  local directory=/private/var/run/raycom-microphone-progress
   [[ ! -L "$directory" ]] || return 2
   if [[ ! -d "$directory" ]]; then /bin/mkdir -m 755 "$directory"; fi
   [[ "$(/usr/bin/stat -f '%u:%Lp' "$directory")" == 0:755 ]] || return 2
@@ -29,10 +29,10 @@ mode="${1:-}"
 progress verify
 case "$mode" in
   install)
-    source_bundle="${2:?Specify the built OinkMicrophone.driver}"
+    source_bundle="${2:?Specify the built RaycomMicrophone.driver}"
     [[ -d "$source_bundle" && ! -L "$source_bundle" ]] || exit 2
     codesign --verify --strict "$source_bundle"
-    [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$source_bundle/Contents/Info.plist")" == com.hachiwii.oink.microphone.driver ]] || exit 2
+    [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$source_bundle/Contents/Info.plist")" == com.hachiwii.raycom.microphone.driver ]] || exit 2
     # Read all output: grep -q can give codesign SIGPIPE after a match under pipefail.
     codesign -dv --verbose=2 "$source_bundle" 2>&1 | /usr/bin/grep -x 'TeamIdentifier=893V37X2CW' >/dev/null || { echo 'Unexpected signing team' >&2; exit 2; }
     ;;
@@ -46,7 +46,7 @@ for previous in "$destination" "$legacy_destination"; do
   if [[ -e "$previous" ]]; then
     [[ -d "$previous" ]] || { echo 'Refusing non-directory destination' >&2; exit 2; }
     if [[ "$previous" == "$destination" ]]; then
-      identifier=com.hachiwii.oink.microphone.driver
+      identifier=com.hachiwii.raycom.microphone.driver
     else
       identifier=com.across.microphone.driver
     fi
@@ -65,17 +65,17 @@ for previous in "$destination" "$legacy_destination"; do
   fi
 done
 if [[ "$mode" == install ]]; then
-  staging="$(mktemp -d /Library/Audio/Plug-Ins/HAL/.oink-mic-XXXXXX)"
+  staging="$(mktemp -d /Library/Audio/Plug-Ins/HAL/.raycom-mic-XXXXXX)"
   trap 'rm -rf "$staging"' EXIT
-  ditto "$source_bundle" "$staging/OinkMicrophone.driver"
-  chown -R root:wheel "$staging/OinkMicrophone.driver"
+  ditto "$source_bundle" "$staging/RaycomMicrophone.driver"
+  chown -R root:wheel "$staging/RaycomMicrophone.driver"
   # coreaudiod reads the plugin as _coreaudiod. Set the modes explicitly: the
   # bootstrap clones its snapshot with cp under umask 077, so the copied
   # directories are 0700 and ditto would carry that into the HAL folder.
-  chmod -R u=rwX,go=rX "$staging/OinkMicrophone.driver"
-  codesign --verify --strict "$staging/OinkMicrophone.driver"
+  chmod -R u=rwX,go=rX "$staging/RaycomMicrophone.driver"
+  codesign --verify --strict "$staging/RaycomMicrophone.driver"
   rm -rf "$destination"
-  mv "$staging/OinkMicrophone.driver" "$destination"
+  mv "$staging/RaycomMicrophone.driver" "$destination"
   rm -rf "$legacy_destination"
 else
   rm -rf "$destination" "$legacy_destination"

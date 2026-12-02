@@ -1,10 +1,10 @@
-# Oink virtual microphone
+# Raycom virtual microphone
 
-The Audio Server (HAL) plugin exposes **Oink Microphone** and a hidden feed
-output. The bundle/executable are `OinkMicrophone.driver` / `OinkMicrophone`,
-with factory `OinkMicrophoneFactory` and bundle ID `com.hachiwii.oink.microphone.driver`.
-Device UIDs are `com.hachiwii.oink.microphone.input.v1` and `.feed.v1`; the model
-UID is `com.hachiwii.oink.microphone.v1`. The input remains eligible as the default
+The Audio Server (HAL) plugin exposes **Raycom Microphone** and a hidden feed
+output. The bundle/executable are `RaycomMicrophone.driver` / `RaycomMicrophone`,
+with factory `RaycomMicrophoneFactory` and bundle ID `com.hachiwii.raycom.microphone.driver`.
+Device UIDs are `com.hachiwii.raycom.microphone.input.v1` and `.feed.v1`; the model
+UID is `com.hachiwii.raycom.microphone.v1`. The input remains eligible as the default
 input; the feed remains hidden. Audio formats and the read-only `AcID` ABI are unchanged.
 
 One installation-only migration exception recognizes the shipped

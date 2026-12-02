@@ -61,7 +61,7 @@ public:
         // OS versions awaits user installation (offline interface tests only).
         RegisterCustomProperty('AcID', []() -> CFStringRef {
             return CFStringCreateWithCString(nullptr,
-                "v1:" OINK_PLUGIN_VERSION ":" OINK_PLUGIN_GIT_SHA,
+                "v1:" RAYCOM_PLUGIN_VERSION ":" RAYCOM_PLUGIN_GIT_SHA,
                 kCFStringEncodingUTF8);
         });
     }
@@ -102,11 +102,11 @@ std::shared_ptr<aspl::Driver> createDriver() {
     auto state = std::make_shared<State>();
     for (bool input : {true, false}) {
         aspl::DeviceParameters params;
-        params.Name = input ? "Oink Microphone" : "Oink Microphone Feed";
-        params.Manufacturer = "Oink";
-        params.DeviceUID = input ? "com.hachiwii.oink.microphone.input.v1" : "com.hachiwii.oink.microphone.feed.v1";
-        params.ModelUID = "com.hachiwii.oink.microphone.v1";
-        params.FirmwareVersion = "v1:" OINK_PLUGIN_VERSION ":" OINK_PLUGIN_GIT_SHA;
+        params.Name = input ? "Raycom Microphone" : "Raycom Microphone Feed";
+        params.Manufacturer = "Raycom";
+        params.DeviceUID = input ? "com.hachiwii.raycom.microphone.input.v1" : "com.hachiwii.raycom.microphone.feed.v1";
+        params.ModelUID = "com.hachiwii.raycom.microphone.v1";
+        params.FirmwareVersion = "v1:" RAYCOM_PLUGIN_VERSION ":" RAYCOM_PLUGIN_GIT_SHA;
         params.SampleRate = Rate;
         params.ChannelCount = 1;
         params.ZeroTimeStampPeriod = Period;
@@ -132,7 +132,7 @@ std::shared_ptr<aspl::Driver> createDriver() {
 }
 }
 extern "C" __attribute__((visibility("default")))
-void* OinkMicrophoneFactory(CFAllocatorRef, CFUUIDRef type) {
+void* RaycomMicrophoneFactory(CFAllocatorRef, CFUUIDRef type) {
     if (!type || !CFEqual(type, kAudioServerPlugInTypeUUID)) return nullptr;
     static auto driver = createDriver();
     return driver->GetReference();
