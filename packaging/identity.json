@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "name": "Raycom",
+  "bundle_id": "com.hachiwii.oink",
+  "publisher": "Raycom contributors",
+  "repository_org": "oinkvm",
+  "macos_minimum": "14.2",
+  "windows_minimum": "10.0",
+  "minimumWindowsBuild": 17763,
+  "data_directory": "Raycom",
+  "unix_data_directory": "oink",
+  "macos_logs_directory": "Raycom",
+  "bonjour_service": "_raycom._udp",
+  "macos": {
+    "app": "Oink.app",
+    "ui_id": "com.hachiwii.oink.ui",
+    "agent_id": "com.hachiwii.oink.agent",
+    "file_provider_id": "com.hachiwii.oink.fileprovider",
+    "file_provider_bundle": "RaycomFileProvider.appex",
+    "file_provider_name": "Raycom File Provider",
+    "app_group_suffix": "com.hachiwii.oink.files",
+    "app_group_key": "OinkAppGroup",
+    "file_provider_domain": "oink-files",
+    "team_id": "893V37X2CW"
+  },
+  "windows": {
+    "install_directory": "Raycom",
+    "service_name": "OinkInput",
+    "service_display_name": "Raycom Input Service",
+    "run_value": "Raycom",
+    "registry_key": "Software\\Raycom",
+    "upgrade_code": "4D39E4BE-6792-4CD6-B344-A5E95A270EA6",
+    "maintenance_directory": "maintenance",
+    "maintenance_lock": "maintenance.lock",
+    "receipt": "installed.json"
+  },
+  "binaries": {
+    "backend": "raycom-backend",
+    "ui": "oink",
+    "agent": "raycom-agent",
+    "service": "raycom-service",
+    "file_provider_manager": "raycom-file-provider",
+    "file_provider_extension": "RaycomFileProvider",
+    "file_provider_class": "RaycomFileProvider",
+    "update_worker": "raycom-update-worker",
+    "crash_collector": "raycom-crash-collector"
+  },
+  "metadata_file": "oink-build.json",
+  "version": "0.3.7",
+  "inhouse_version": "0.3.5"
+}

@@ -1,0 +1,39 @@
+# 构建产物
+/target/
+**/target/
+node_modules/
+**/node_modules/
+/apps/oink/dist/
+/apps/*/dist/
+
+# 安装包与发布物（走 GitHub Releases，不进仓库）
+/dist/*.zip
+/dist/*.dmg
+/dist/*.exe
+/dist/*.ico
+/dist/nsis/*.exe
+/dist/nsis/*.ps1
+/dist/Raycom-Windows-x64/
+/dist/nsi
+# 构建生成的图标集（源在 apps/oink/src-tauri/icons）
+/dist/Raycom.iconset/
+**/Raycom.iconset/
+
+# macOS 杂项
+.DS_Store
+._*
+**/._*
+.AppleDouble
+
+# 本地签名材料（绝不入库）
+*.p12
+*.key
+*.crt
+!packaging/*.sh
+
+# 上游 CI 与工作流（本仓库不使用上游发布流水线）
+/.github/workflows/
+
+# 日志与临时
+*.log
+/tmp/
