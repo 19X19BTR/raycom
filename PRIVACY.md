@@ -1,36 +1,36 @@
-# Oink privacy notice
+# Raycom 隐私说明
 
-Crash and performance reporting is **off by default**. If you opt in, Oink sends
-limited reports to **Sentry, our processor, in its EU data region** to help diagnose
-faults and improve performance. Reports may be queued and sent later, including
-after restarting Oink. Builds without reporting configured send no reports.
+**简短版：Raycom 不收集、不上传任何数据。所有通信都在你的局域网内点对点完成。**
 
-- **Crash reports:** app version/build, broad OS version, affected Oink component,
-  crash category and optional numeric exception code, and available code locations
-  (shipped-build debug IDs and instruction offsets, or numeric source locations).
-- **Performance reports:** sampled durations and timing histograms for input,
-  connections, drag and drop, and audio, with fixed categories such as platform,
-  direct/relay connection, transport, and codec, plus app/build and broad OS version.
-- Both use fresh random report identifiers and an occurrence time rounded to the
-  hour; performance reports also include measured durations. There is no persistent
-  installation or device identifier.
+## 数据去向
 
-These reports never include screen, clipboard, keyboard/mouse, audio, or file
-content; file paths, user/device/host names; logs or breadcrumbs; error-message
-text; or raw crash dumps, memory, or local variables. Raw crash data is processed
-locally into the limited fields above. Oink includes no IP address in the payload
-and explicitly disables Sentry's IP inference. Sentry still sees the connection's
-IP address when receiving HTTPS traffic.
+| 类别 | 是否离开你的设备 | 说明 |
+|---|---|---|
+| 键鼠输入 | 否 | 只在已配对设备之间经加密 QUIC 直连传输 |
+| 剪贴板内容 | 否 | 同上，仅在你主动复制/粘贴时传输 |
+| 传输的文件 | 否 | 同上，只在你主动拖拽或粘贴时传输 |
+| 设备名 / 局域网发现信息 | 否 | 通过 mDNS 在局域网广播，不经过互联网 |
+| 崩溃与性能数据 | 否 | 本版本不含任何遥测端点（编译时未注入 DSN），也不会向任何服务器发送 |
+| 使用统计 | 否 | 没有统计 SDK |
 
-Reports are retained **up to 90 days, per the Sentry project's retention**. Local
-diagnostics stay on your devices; Oink can gather diagnostics from paired devices
-into a local bundle. Bundles are uploaded to us only when you choose to share them;
-enabling reports does not upload them.
+## 与服务器通信
 
-Turn reporting off at **Settings → Diagnostics → Send crash and performance reports**.
-This stops collection and sending and clears pending local reports. It cannot
-recall reports already sent.
+Raycom **没有**任何后端服务。它不连接更新服务器、不连接遥测服务器、不连接账号系统。
+你可以用抓包工具验证：运行时只监听 47470/47471 端口，并只与局域网内已配对设备建立连接。
 
-At startup, Oink downloads the sponsor QR image from oink.hachiwii.com; this request contains no personal data beyond the IP address any web request reveals.
+## 本地存储
 
-Contact: [legal@hachiwii.com](mailto:legal@hachiwii.com).
+设备密钥、配对关系、设置保存在本机：
+
+- macOS：`~/Library/Application Support/Raycom`、`~/Library/Logs/Raycom`
+- Windows：`%LOCALAPPDATA%\Raycom`
+
+日志只包含运行状态，不包含剪贴板内容、输入的文字或文件内容。
+
+## 第三方组件
+
+本软件包含若干开源组件，清单见 `THIRD_PARTY_LICENSES.md`。这些组件不包含任何分析或追踪代码。
+
+## 联系
+
+本项目是学习与测试用途的修改版，见 `README.md` 的声明。
