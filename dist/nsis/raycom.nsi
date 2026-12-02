@@ -46,7 +46,7 @@ Section "Install"
 
   WriteRegStr HKLM "Software\Raycom" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "DisplayName" "Raycom"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "DisplayVersion" "0.3.7"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "DisplayVersion" "1.0.0"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "Publisher" "Raycom"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raycom" "NoModify" 1

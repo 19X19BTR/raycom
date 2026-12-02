@@ -46,6 +46,6 @@
     "crash_collector": "raycom-crash-collector"
   },
   "metadata_file": "oink-build.json",
-  "version": "0.3.7",
+  "version": "1.0.0",
   "inhouse_version": "0.3.5"
 }

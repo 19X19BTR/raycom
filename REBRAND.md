@@ -28,7 +28,7 @@
 - [x] `apps/oink/src-tauri/Info.plist`：`CFBundleName` / `CFBundleDisplayName` → `Raycom`
 - [x] 图标：`icons/icon.png` / `32x32.png` / `128x128.png` / `128x128@2x.png` / `icon.icns` / `icon.ico`（占位版，深底 + R + 三节点互联）
 - [x] bundle id：`com.hachiwii.oink.ui` → **`com.raycom.desktop`**（打包后的 .app 里也改了）
-- [ ] 应用版本号（现在是 `0.3.7`，要不要改 `1.0.0` 你定）
+- [x] 应用版本号已改为 `1.0.0`
 
 ### P2 界面文案（已完成前端部分）
 

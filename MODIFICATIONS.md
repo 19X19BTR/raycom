@@ -1,6 +1,6 @@
 # 修改声明（GPL-3.0-only 第 5 条要求）
 
-本仓库是 **Raycom**，是 [Oink](https://github.com/oinkvm/oink)（作者 Haowei Cao / hachiwii，上游版本 0.3.7）的**修改版**。
+本仓库是 **Raycom**，是 [Oink](https://github.com/oinkvm/oink)（作者 Haowei Cao / hachiwii，上游版本 0.3.7，本版本 1.0.0）的**修改版**。
 
 - 上游源码：<https://github.com/oinkvm/oink>
 - 上游许可：**GPL-3.0-only** + 附加条款（见 `LICENSE`、`LICENSE-ADDITIONAL-TERMS.md`）
