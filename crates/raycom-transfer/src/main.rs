@@ -385,6 +385,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut ttl_minutes: u64 = 10;
     let mut fixed_token: Option<String> = None;
     let mut qr_out: Option<PathBuf> = None;
+    let mut make_qr: Option<String> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -413,9 +414,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     qr_out = Some(PathBuf::from(v));
                 }
             }
+            "--make-qr" => {
+                make_qr = args.next();
+            }
             _ => {}
         }
     }
+    if let Some(url) = make_qr {
+        let path = qr_out.unwrap_or_else(|| PathBuf::from("qr.png"));
+        let code = qrcode::QrCode::new(url.as_bytes())?;
+        let img = code.render::<image::Luma<u8>>().min_dimensions(512, 512).build();
+        img.save(&path)?;
+        println!("二维码已写入 {}：{url}", path.display());
+        return Ok(());
+    }
+
     tokio::fs::create_dir_all(&dir).await?;
 
     let token = fixed_token.unwrap_or_else(make_token);
