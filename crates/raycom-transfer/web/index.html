@@ -23,47 +23,61 @@
     font: 15px/1.55 -apple-system, "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
     min-height: 100dvh;
   }
-  header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
   .mark { width: 30px; height: 30px; flex: none; }
   h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: .01em; }
   .sub { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+  .dir { color: var(--text-2); font-size: 11.5px; margin: -6px 0 16px; word-break: break-all; }
+  .dir b { color: #c9d1e0; font-weight: 500; }
 
   .drop {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; padding: 34px 18px; border-radius: 18px;
+    gap: 10px; padding: 30px 18px; border-radius: 18px;
     background: var(--card); border: 1.5px dashed var(--line);
     text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
   }
   .drop:active, .drop.on { border-color: var(--brand); background: #171d2e; }
-  .drop b { font-size: 15.5px; }
-  .drop span { color: var(--text-2); font-size: 12.5px; }
+  .drop.busy { opacity: .55; pointer-events: none; }
   .pill {
     display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px;
     border-radius: 999px; background: var(--brand); color: #fff; font-weight: 600; font-size: 14.5px;
   }
+  .drop span { color: var(--text-2); font-size: 12.5px; }
   input[type=file] { display: none; }
 
-  section { margin-top: 26px; }
+  section { margin-top: 24px; }
   .sec-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
   .sec-title h2 { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: .04em; margin: 0; text-transform: uppercase; }
+  .sec-title .count { color: var(--brand); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .sec-title button { background: none; border: 0; color: var(--brand); font-size: 13px; padding: 4px; }
 
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  li {
+  li, .job {
     display: flex; align-items: center; gap: 12px;
     background: var(--card); border-radius: 14px; padding: 12px 14px;
   }
   .meta { min-width: 0; flex: 1; }
   .name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .size { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+  .size { color: var(--text-2); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .get { flex: none; color: var(--brand); font-size: 13.5px; text-decoration: none; padding: 6px 4px; }
-
-  .job { background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .state { flex: none; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .state.ok { color: var(--ok); }
+  .state.err { color: var(--err); }
   .bar { height: 4px; border-radius: 999px; background: #22283699; overflow: hidden; margin-top: 9px; }
   .bar i { display: block; height: 100%; background: var(--brand); width: 0; transition: width .18s; border-radius: 999px; }
   .job.done .bar i { background: var(--ok); }
   .job.fail .bar i { background: var(--err); }
 
+  .summary {
+    margin-top: 10px; padding: 14px 16px; border-radius: 14px;
+    background: #14251d; border: 1px solid #1f4433;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .summary .txt { flex: 1; min-width: 140px; font-size: 13.5px; color: #cdebd9; }
+  .summary button {
+    border: 1px solid #2d6a4a; background: #1b3a2a; color: #d6f5e3;
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  }
   .empty { color: var(--text-2); font-size: 13px; padding: 8px 2px; }
   .toast {
     position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
@@ -90,17 +104,21 @@
     <div class="sub">同一 WiFi 直传，不经过任何服务器</div>
   </div>
 </header>
+<div class="dir" id="dir">保存到电脑的 <b>—</b></div>
 
 <label class="drop" id="drop">
   <input type="file" id="picker" multiple>
   <div class="pill">选择文件发送到电脑</div>
-  <span>照片、视频、文档都行 · 单文件最大 8 GB</span>
+  <span>可一次多选 · 单文件最大 8 GB</span>
 </label>
 
-<section>
-  <div class="sec-title"><h2>正在发送</h2></div>
+<section id="jobs-sec" hidden>
+  <div class="sec-title"><h2>正在发送</h2><span class="count" id="jobs-count"></span></div>
   <ul id="jobs"></ul>
-  <div class="empty" id="jobs-empty">还没有开始</div>
+  <div class="summary" id="summary" hidden>
+    <div class="txt" id="summary-txt"></div>
+    <button type="button" id="reveal">在电脑上打开位置</button>
+  </div>
 </section>
 
 <section>
@@ -116,7 +134,8 @@
 
 <script>
 (() => {
-  const token = new URLSearchParams(location.search).get('token') || '';
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token') || '';
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => {
     if (n < 1024) return n + ' B';
@@ -141,6 +160,7 @@
       const r = await fetch('/api/files' + qs());
       if (r.status === 401) { $('files-empty').textContent = '二维码已过期，请在电脑上重新生成'; return; }
       const data = await r.json();
+      if (data.dir) $('dir').innerHTML = '保存到电脑的 <b>' + esc(data.dir) + '</b>';
       const list = $('files');
       list.innerHTML = '';
       $('files-empty').style.display = data.files.length ? 'none' : '';
@@ -157,16 +177,23 @@
     }
   }
 
-  function upload(file) {
+  function makeRow(file, total, index) {
+    const row = document.createElement('div');
+    row.className = 'job';
+    row.innerHTML = '<div class="meta"><div class="name">' + esc(file.name) + '</div>'
+      + '<div class="size">' + fmt(file.size) + ' · 等待中</div>'
+      + '<div class="bar"><i></i></div></div>'
+      + '<span class="state">排队 ' + index + '/' + total + '</span>';
+    $('jobs').prepend(row);
+    return row;
+  }
+
+  function upload(row, file) {
     return new Promise((resolve) => {
-      const row = document.createElement('div');
-      row.className = 'job';
-      row.innerHTML = '<div class="meta"><div class="name">' + esc(file.name) + '</div>'
-        + '<div class="size">' + fmt(file.size) + ' · 等待中</div></div>'
-        + '<div class="bar"><i></i></div>';
-      $('jobs').prepend(row);
       const bar = row.querySelector('.bar i');
       const size = row.querySelector('.size');
+      const state = row.querySelector('.state');
+      state.textContent = '开始…';
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/upload' + qs('&name=' + encodeURIComponent(file.name)));
@@ -174,41 +201,77 @@
         if (!ev.lengthComputable) return;
         const p = Math.round(ev.loaded / ev.total * 100);
         bar.style.width = p + '%';
-        size.textContent = fmt(file.size) + ' · ' + p + '%';
+        size.textContent = fmt(file.size) + ' · ' + fmt(ev.loaded) + ' 已传';
+        state.textContent = p + '%';
+        state.className = 'state';
       };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           row.classList.add('done'); bar.style.width = '100%';
           size.textContent = fmt(file.size) + ' · 已送达';
-          resolve(true);
+          state.textContent = '已送达'; state.className = 'state ok';
+          resolve({ ok: true, bytes: file.size });
         } else {
           row.classList.add('fail');
-          size.textContent = xhr.status === 401 ? '二维码已过期' : '失败(' + xhr.status + ')';
-          resolve(false);
+          const why = xhr.status === 401 ? '二维码过期' : '失败 ' + xhr.status;
+          size.textContent = fmt(file.size) + ' · ' + why;
+          state.textContent = why; state.className = 'state err';
+          resolve({ ok: false, bytes: 0 });
         }
       };
-      xhr.onerror = () => { row.classList.add('fail'); size.textContent = '网络中断'; resolve(false); };
+      xhr.onerror = () => {
+        row.classList.add('fail');
+        size.textContent = fmt(file.size) + ' · 网络中断';
+        state.textContent = '中断'; state.className = 'state err';
+        resolve({ ok: false, bytes: 0 });
+      };
       xhr.send(file);
-      $('jobs-empty').style.display = 'none';
     });
   }
 
   async function sendFiles(files) {
     if (!files || !files.length) return;
     if (!token) { toast('缺少令牌，请重新扫码', true); return; }
-    let ok = 0;
-    for (const f of files) { if (await upload(f)) ok++; }
-    toast(ok === files.length ? '全部送达' : ok + ' 个成功，其余失败', ok !== files.length);
+    const total = files.length;
+    $('jobs-sec').hidden = false;
+    $('summary').hidden = true;
+    $('drop').classList.add('busy');
+    let ok = 0, sentBytes = 0;
+    for (let i = 0; i < total; i++) {
+      const file = files[i];
+      $('jobs-count').textContent = (i + 1) + ' / ' + total;
+      const row = makeRow(file, total, i + 1);
+      const r = await upload(row, file);
+      if (r.ok) { ok++; sentBytes += r.bytes; }
+    }
+    $('jobs-count').textContent = '完成';
+    $('drop').classList.remove('busy');
+    const allOk = ok === total;
+    $('summary').hidden = false;
+    $('summary-txt').textContent = allOk
+      ? total + ' 个文件已全部送达 · ' + fmt(sentBytes)
+      : ok + ' / ' + total + ' 个成功，其余失败';
+    toast(allOk ? '全部送达' : ok + ' 个成功，' + (total - ok) + ' 个失败', !allOk);
     loadFiles();
   }
 
   const drop = $('drop'), picker = $('picker');
   drop.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') picker.click(); });
-  picker.addEventListener('change', () => { sendFiles(picker.files); picker.value = ''; });
+  picker.addEventListener('change', () => {
+    const files = Array.from(picker.files || []);
+    picker.value = '';
+    sendFiles(files);
+  });
   ['dragenter','dragover'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('on'); }));
   ['dragleave','drop'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
-  drop.addEventListener('drop', (e) => sendFiles(e.dataTransfer.files));
+  drop.addEventListener('drop', (e) => sendFiles(Array.from(e.dataTransfer.files || [])));
   $('refresh').addEventListener('click', loadFiles);
+  $('reveal').addEventListener('click', async () => {
+    try {
+      const r = await fetch('/api/reveal' + qs());
+      if (r.ok) toast('已在电脑上打开'); else toast('打开失败', true);
+    } catch { toast('打开失败', true); }
+  });
 
   if (!token) {
     $('files-empty').textContent = '链接里没有令牌，请重新扫电脑上的二维码';

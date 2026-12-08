@@ -222,6 +222,31 @@ struct DownloadQuery {
     token: Option<String>,
 }
 
+/// 在电脑上打开接收目录（只执行固定的 open/explorer，路径不含用户输入）。
+async fn reveal(State(st): State<Arc<AppState>>, headers: HeaderMap, Query(q): Query<TokenQuery>) -> Response {
+    if let Err(resp) = check(&st, &headers, &q) {
+        return resp;
+    }
+    let dir = st.dir.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        #[cfg(target_os = "macos")]
+        let mut cmd = std::process::Command::new("open");
+        #[cfg(target_os = "windows")]
+        let mut cmd = std::process::Command::new("explorer");
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let mut cmd = std::process::Command::new("xdg-open");
+        cmd.arg(&dir);
+        cmd.status().map(|s| s.success()).unwrap_or(false)
+    })
+    .await
+    .unwrap_or(false);
+    if result {
+        Json(json!({ "ok": true })).into_response()
+    } else {
+        (StatusCode::INTERNAL_SERVER_ERROR, "无法打开目录").into_response()
+    }
+}
+
 async fn download(
     State(st): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -303,6 +328,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut port: u16 = 8787;
     let mut dir = default_dir();
     let mut ttl_minutes: u64 = 10;
+    let mut fixed_token: Option<String> = None;
     let mut qr_out: Option<PathBuf> = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -315,6 +341,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "--dir" => {
                 if let Some(v) = args.next() {
                     dir = PathBuf::from(v);
+                }
+            }
+            "--token" => {
+                if let Some(v) = args.next() {
+                    fixed_token = Some(v);
                 }
             }
             "--ttl" => {
@@ -332,7 +363,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     tokio::fs::create_dir_all(&dir).await?;
 
-    let token = make_token();
+    let token = fixed_token.unwrap_or_else(make_token);
     let state = Arc::new(AppState {
         token: token.clone(),
         expires: Instant::now() + Duration::from_secs(ttl_minutes * 60),
@@ -344,6 +375,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/upload", post(upload))
         .route("/api/files", get(list))
         .route("/api/download", get(download))
+        .route("/api/reveal", get(reveal))
         .layer(axum::middleware::from_fn(guard))
         .with_state(state);
 
