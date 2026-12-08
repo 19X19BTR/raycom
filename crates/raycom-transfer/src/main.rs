@@ -6,9 +6,10 @@
 //! 运行：`cargo run -p raycom-transfer -- --port 8787`
 
 use std::{
+    collections::VecDeque,
     net::{IpAddr, SocketAddr},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -33,6 +34,8 @@ struct AppState {
     token: String,
     expires: Instant,
     dir: PathBuf,
+    /// 最近 300 条传输记录，手机上也能看，用来对账「客户端说发了」vs「服务端真收到」。
+    log: Mutex<VecDeque<String>>,
 }
 
 impl AppState {
@@ -114,6 +117,16 @@ struct TokenQuery {
     token: Option<String>,
 }
 
+fn note(st: &AppState, line: String) {
+    println!("  [transfer] {line}");
+    if let Ok(mut log) = st.log.lock() {
+        if log.len() >= 300 {
+            log.pop_front();
+        }
+        log.push_back(line);
+    }
+}
+
 fn check(st: &AppState, headers: &HeaderMap, q: &TokenQuery) -> Result<(), Response> {
     let supplied = q
         .token
@@ -157,36 +170,66 @@ async fn upload(
     let final_name = unique_name(&st.dir, &name);
     let path = st.dir.join(&final_name);
 
-    let mut body = req.into_body();
+    let declared = headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok());
+    let body = req.into_body();
     let mut file = match tokio::fs::File::create(&path).await {
         Ok(f) => f,
         Err(e) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, format!("无法写入：{e}")).into_response();
         }
     };
+
+    // 任何失败路径都必须删掉半截文件，绝不留下 0 字节残件冒充成功。
+    match write_body(&mut file, body, &path).await {
+        Ok(written) => {
+            use tokio::io::AsyncWriteExt;
+            let _ = file.flush().await;
+            drop(file);
+            if let Some(expected) = declared {
+                if written != expected {
+                    let _ = tokio::fs::remove_file(&path).await;
+                    note(
+                        st.as_ref(),
+                        format!("✗ 不完整 {final_name}：收到 {written} / 应为 {expected}（残件已删）"),
+                    );
+                    return (
+                        StatusCode::BAD_REQUEST,
+                        format!("传输不完整：收到 {written} / 应为 {expected} 字节"),
+                    )
+                        .into_response();
+                }
+            }
+            note(st.as_ref(), format!("✓ 收到 {final_name}（{written} 字节）"));
+            Json(json!({ "ok": true, "name": final_name, "bytes": written })).into_response()
+        }
+        Err(e) => {
+            drop(file);
+            let _ = tokio::fs::remove_file(&path).await;
+            note(st.as_ref(), format!("✗ 中断 {final_name}：{e}（残件已删）"));
+            (StatusCode::BAD_REQUEST, format!("传输中断：{e}")).into_response()
+        }
+    }
+}
+
+/// 把请求体写进文件，返回写入字节数。上限 8 GiB。
+async fn write_body(file: &mut tokio::fs::File, mut body: Body, path: &Path) -> Result<u64, String> {
+    use tokio::io::AsyncWriteExt;
     let mut written: u64 = 0;
     while let Some(frame) = body.frame().await {
-        let frame = match frame {
-            Ok(f) => f,
-            Err(e) => return (StatusCode::BAD_REQUEST, format!("读取失败：{e}")).into_response(),
-        };
+        let frame = frame.map_err(|e| format!("{e}"))?;
         if let Ok(data) = frame.into_data() {
             written += data.len() as u64;
             if written > MAX_UPLOAD {
-                let _ = tokio::fs::remove_file(&path).await;
-                return (StatusCode::PAYLOAD_TOO_LARGE, "文件超过 8 GiB").into_response();
+                let _ = path;
+                return Err("文件超过 8 GiB".to_string());
             }
-            use tokio::io::AsyncWriteExt;
-            if let Err(e) = file.write_all(&data).await {
-                return (StatusCode::INTERNAL_SERVER_ERROR, format!("写入失败：{e}")).into_response();
-            }
+            file.write_all(&data).await.map_err(|e| format!("{e}"))?;
         }
     }
-    use tokio::io::AsyncWriteExt;
-    let _ = file.flush().await;
-    drop(file);
-
-    Json(json!({ "ok": true, "name": final_name, "bytes": written })).into_response()
+    Ok(written)
 }
 
 async fn list(State(st): State<Arc<AppState>>, headers: HeaderMap, Query(q): Query<TokenQuery>) -> Response {
@@ -220,6 +263,18 @@ async fn list(State(st): State<Arc<AppState>>, headers: HeaderMap, Query(q): Que
 struct DownloadQuery {
     name: String,
     token: Option<String>,
+}
+
+async fn log_view(State(st): State<Arc<AppState>>, headers: HeaderMap, Query(q): Query<TokenQuery>) -> Response {
+    if let Err(resp) = check(&st, &headers, &q) {
+        return resp;
+    }
+    let lines: Vec<String> = st
+        .log
+        .lock()
+        .map(|l| l.iter().cloned().collect())
+        .unwrap_or_default();
+    Json(json!({ "ok": true, "count": lines.len(), "lines": lines })).into_response()
 }
 
 /// 在电脑上打开接收目录（只执行固定的 open/explorer，路径不含用户输入）。
@@ -368,6 +423,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token: token.clone(),
         expires: Instant::now() + Duration::from_secs(ttl_minutes * 60),
         dir: dir.clone(),
+        log: Mutex::new(VecDeque::new()),
     });
 
     let app = Router::new()
@@ -376,6 +432,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/files", get(list))
         .route("/api/download", get(download))
         .route("/api/reveal", get(reveal))
+        .route("/api/log", get(log_view))
         .layer(axum::middleware::from_fn(guard))
         .with_state(state);
 

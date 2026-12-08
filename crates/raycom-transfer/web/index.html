@@ -79,6 +79,11 @@
     padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
   }
   .empty { color: var(--text-2); font-size: 13px; padding: 8px 2px; }
+  .logbox {
+    background: #0f1319; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text-2); white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto;
+  }
   .toast {
     position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
     transform: translateX(-50%) translateY(140%);
@@ -128,6 +133,14 @@
   </div>
   <ul id="files"></ul>
   <div class="empty" id="files-empty">正在读取…</div>
+</section>
+
+<section>
+  <div class="sec-title">
+    <h2>传输记录（服务端）</h2>
+    <button id="log-refresh" type="button">查看</button>
+  </div>
+  <pre id="log" class="logbox" hidden></pre>
 </section>
 
 <div class="toast" id="toast"></div>
@@ -206,14 +219,20 @@
         state.className = 'state';
       };
       xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
+        let echoed = null;
+        try { echoed = JSON.parse(xhr.responseText); } catch {}
+        const sizeOk = !echoed || echoed.bytes === file.size;
+        if (xhr.status >= 200 && xhr.status < 300 && sizeOk) {
           row.classList.add('done'); bar.style.width = '100%';
           size.textContent = fmt(file.size) + ' · 已送达';
           state.textContent = '已送达'; state.className = 'state ok';
           resolve({ ok: true, bytes: file.size });
         } else {
           row.classList.add('fail');
-          const why = xhr.status === 401 ? '二维码过期' : '失败 ' + xhr.status;
+          const why = xhr.status === 401 ? '二维码过期'
+            : (xhr.status >= 200 && xhr.status < 300 && echoed && !sizeOk)
+              ? '字节不符(' + echoed.bytes + '/' + file.size + ')'
+              : '失败 ' + xhr.status;
           size.textContent = fmt(file.size) + ' · ' + why;
           state.textContent = why; state.className = 'state err';
           resolve({ ok: false, bytes: 0 });
@@ -266,6 +285,16 @@
   ['dragleave','drop'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
   drop.addEventListener('drop', (e) => sendFiles(Array.from(e.dataTransfer.files || [])));
   $('refresh').addEventListener('click', loadFiles);
+  $('log-refresh').addEventListener('click', async () => {
+    const box = $('log');
+    box.hidden = false;
+    box.textContent = '读取中…';
+    try {
+      const r = await fetch('/api/log' + qs());
+      const d = await r.json();
+      box.textContent = d.lines && d.lines.length ? d.lines.join('\n') : '（本次服务启动后还没有传输记录）';
+    } catch { box.textContent = '读取失败'; }
+  });
   $('reveal').addEventListener('click', async () => {
     try {
       const r = await fetch('/api/reveal' + qs());
