@@ -602,6 +602,13 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .about__gh { width: 16px; height: 16px; fill: currentColor; }
 .about__oss { margin-top: 2px; color: var(--ok-text-2); }
 .about__copy { margin: 10px 0 0; font: 450 11.5px/1 var(--ok-font); color: var(--ok-text-3); }
+.about__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+.about__support { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ok-surface) 94%, transparent); backdrop-filter: blur(10px); }
+.about__qr-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px; }
+.about__qr { width: 206px; height: auto; border-radius: 14px; box-shadow: 0 8px 24px rgb(20 22 30 / .16); }
+.about__qr-note { margin: 0; max-width: 250px; text-align: center; font: 450 12px/1.55 var(--ok-font); color: var(--ok-text-2); }
+
 
 .about__licenses {
   position: relative; z-index: 1; flex: 1; min-height: 0; min-width: 0; overflow: auto; padding: 4px 16px 16px;
