@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>Raycom 传文件</title>
+<style>
+  :root {
+    --brand: #4d6bfe;
+    --bg: #0b0d12;
+    --card: #151922;
+    --line: #232a36;
+    --text: #eef1f7;
+    --text-2: #9aa4b5;
+    --ok: #35d07f;
+    --err: #ff5c5c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 20px 18px calc(28px + env(safe-area-inset-bottom));
+    background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+    min-height: 100dvh;
+  }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+  .mark { width: 30px; height: 30px; flex: none; }
+  h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: .01em; }
+  .sub { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 34px 18px; border-radius: 18px;
+    background: var(--card); border: 1.5px dashed var(--line);
+    text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:active, .drop.on { border-color: var(--brand); background: #171d2e; }
+  .drop b { font-size: 15.5px; }
+  .drop span { color: var(--text-2); font-size: 12.5px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px;
+    border-radius: 999px; background: var(--brand); color: #fff; font-weight: 600; font-size: 14.5px;
+  }
+  input[type=file] { display: none; }
+
+  section { margin-top: 26px; }
+  .sec-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .sec-title h2 { font-size: 13px; font-weight: 600; color: var(--text-2); letter-spacing: .04em; margin: 0; text-transform: uppercase; }
+  .sec-title button { background: none; border: 0; color: var(--brand); font-size: 13px; padding: 4px; }
+
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border-radius: 14px; padding: 12px 14px;
+  }
+  .meta { min-width: 0; flex: 1; }
+  .name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .size { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+  .get { flex: none; color: var(--brand); font-size: 13.5px; text-decoration: none; padding: 6px 4px; }
+
+  .job { background: var(--card); border-radius: 14px; padding: 12px 14px; }
+  .bar { height: 4px; border-radius: 999px; background: #22283699; overflow: hidden; margin-top: 9px; }
+  .bar i { display: block; height: 100%; background: var(--brand); width: 0; transition: width .18s; border-radius: 999px; }
+  .job.done .bar i { background: var(--ok); }
+  .job.fail .bar i { background: var(--err); }
+
+  .empty { color: var(--text-2); font-size: 13px; padding: 8px 2px; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(140%);
+    background: #202637; color: var(--text); padding: 11px 18px; border-radius: 999px;
+    font-size: 13.5px; transition: transform .22s ease; max-width: 86vw; text-align: center;
+    box-shadow: 0 10px 30px #00000055; z-index: 9;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err { background: #331a1a; color: #ffd9d9; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="mark" viewBox="0 0 96 96" aria-hidden="true">
+    <g stroke="#4d6bfe" stroke-width="9" stroke-linecap="round" fill="none">
+      <path d="M24 30 L72 30"/><path d="M24 30 L48 68"/><path d="M72 30 L48 68"/>
+    </g>
+    <circle cx="24" cy="30" r="15" fill="#4d6bfe"/><circle cx="72" cy="30" r="15" fill="#4d6bfe"/>
+    <circle cx="48" cy="68" r="15" fill="#4d6bfe"/><circle cx="48" cy="68" r="6" fill="#0b0d12"/>
+  </svg>
+  <div>
+    <h1>Raycom 传文件</h1>
+    <div class="sub">同一 WiFi 直传，不经过任何服务器</div>
+  </div>
+</header>
+
+<label class="drop" id="drop">
+  <input type="file" id="picker" multiple>
+  <div class="pill">选择文件发送到电脑</div>
+  <span>照片、视频、文档都行 · 单文件最大 8 GB</span>
+</label>
+
+<section>
+  <div class="sec-title"><h2>正在发送</h2></div>
+  <ul id="jobs"></ul>
+  <div class="empty" id="jobs-empty">还没有开始</div>
+</section>
+
+<section>
+  <div class="sec-title">
+    <h2>电脑上的文件</h2>
+    <button id="refresh" type="button">刷新</button>
+  </div>
+  <ul id="files"></ul>
+  <div class="empty" id="files-empty">正在读取…</div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => {
+    if (n < 1024) return n + ' B';
+    const u = ['KB','MB','GB','TB']; let i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+    return n.toFixed(n >= 100 ? 0 : 1) + ' ' + u[i];
+  };
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let toastTimer;
+  function toast(msg, isErr) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast' + (isErr ? ' err' : ''); }, 2600);
+  }
+  const qs = (extra) => '?token=' + encodeURIComponent(token) + (extra || '');
+
+  async function loadFiles() {
+    try {
+      const r = await fetch('/api/files' + qs());
+      if (r.status === 401) { $('files-empty').textContent = '二维码已过期，请在电脑上重新生成'; return; }
+      const data = await r.json();
+      const list = $('files');
+      list.innerHTML = '';
+      $('files-empty').style.display = data.files.length ? 'none' : '';
+      $('files-empty').textContent = '电脑上还没有接到的文件';
+      for (const f of data.files) {
+        const li = document.createElement('li');
+        li.innerHTML = '<div class="meta"><div class="name">' + esc(f.name) + '</div>'
+          + '<div class="size">' + fmt(f.bytes) + '</div></div>'
+          + '<a class="get" href="/api/download' + qs('&name=' + encodeURIComponent(f.name)) + '">保存</a>';
+        list.appendChild(li);
+      }
+    } catch (e) {
+      $('files-empty').textContent = '读取失败，检查是否同一 WiFi';
+    }
+  }
+
+  function upload(file) {
+    return new Promise((resolve) => {
+      const row = document.createElement('div');
+      row.className = 'job';
+      row.innerHTML = '<div class="meta"><div class="name">' + esc(file.name) + '</div>'
+        + '<div class="size">' + fmt(file.size) + ' · 等待中</div></div>'
+        + '<div class="bar"><i></i></div>';
+      $('jobs').prepend(row);
+      const bar = row.querySelector('.bar i');
+      const size = row.querySelector('.size');
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload' + qs('&name=' + encodeURIComponent(file.name)));
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable) return;
+        const p = Math.round(ev.loaded / ev.total * 100);
+        bar.style.width = p + '%';
+        size.textContent = fmt(file.size) + ' · ' + p + '%';
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          row.classList.add('done'); bar.style.width = '100%';
+          size.textContent = fmt(file.size) + ' · 已送达';
+          resolve(true);
+        } else {
+          row.classList.add('fail');
+          size.textContent = xhr.status === 401 ? '二维码已过期' : '失败(' + xhr.status + ')';
+          resolve(false);
+        }
+      };
+      xhr.onerror = () => { row.classList.add('fail'); size.textContent = '网络中断'; resolve(false); };
+      xhr.send(file);
+      $('jobs-empty').style.display = 'none';
+    });
+  }
+
+  async function sendFiles(files) {
+    if (!files || !files.length) return;
+    if (!token) { toast('缺少令牌，请重新扫码', true); return; }
+    let ok = 0;
+    for (const f of files) { if (await upload(f)) ok++; }
+    toast(ok === files.length ? '全部送达' : ok + ' 个成功，其余失败', ok !== files.length);
+    loadFiles();
+  }
+
+  const drop = $('drop'), picker = $('picker');
+  drop.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') picker.click(); });
+  picker.addEventListener('change', () => { sendFiles(picker.files); picker.value = ''; });
+  ['dragenter','dragover'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('on'); }));
+  ['dragleave','drop'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('on'); }));
+  drop.addEventListener('drop', (e) => sendFiles(e.dataTransfer.files));
+  $('refresh').addEventListener('click', loadFiles);
+
+  if (!token) {
+    $('files-empty').textContent = '链接里没有令牌，请重新扫电脑上的二维码';
+  } else {
+    loadFiles();
+  }
+})();
+</script>
+</body>
+</html>
